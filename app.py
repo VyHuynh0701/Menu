@@ -6,18 +6,16 @@ import streamlit as st
 # 1. CAU HINH TRANG & BAO MAT (SECURITY)
 # ==========================================
 st.set_page_config(
-    page_title="POS Tra Sua - He Thong Tinh Bill",
+    page_title="POS Tra Sua - Tinh Bill",
     page_icon="🧋",
     layout="wide",
 )
 
 
 def hash_password(password: str) -> str:
-    """Ma hoa mat khau bang SHA-256 de khong luu plain-text."""
     return hashlib.sha256(password.encode("utf-8")).hexdigest()
 
 
-# Danh sach tai khoan mau (Co the thay doi mat khau tai day)
 USERS_DB = {
     "admin": {
         "name": "Quan ly Cua hang",
@@ -31,7 +29,6 @@ USERS_DB = {
     },
 }
 
-# Khoi tao Session State
 if "authenticated" not in st.session_state:
     st.session_state.authenticated = False
 if "user_info" not in st.session_state:
@@ -42,8 +39,6 @@ if "cart" not in st.session_state:
     st.session_state.cart = []
 if "order_history" not in st.session_state:
     st.session_state.order_history = []
-if "selected_drink" not in st.session_state:
-    st.session_state.selected_drink = None
 
 
 def format_vnd(amount: int) -> str:
@@ -60,11 +55,11 @@ def render_login():
         st.caption("Vui long dang nhap de mo khoa quay thu ngan.")
 
         if st.session_state.login_attempts >= 5:
-            st.error("Tai khoan tam khoa do nhap sai qua 5 lan. Vui long tai lai trang (F5) de thu lai.")
+            st.error("Tai khoan tam khoa do nhap sai qua 5 lan. Tai lai trang (F5) de thu lai.")
             return
 
         with st.form("login_form"):
-            username = st.text_input("Ten dang nhap", placeholder="Nhap 'admin' hoac 'staff'")
+            username = st.text_input("Ten dang nhap", placeholder="admin hoac staff")
             password = st.text_input("Mat khau", type="password", placeholder="Nhap mat khau")
             submitted = st.form_submit_button("Dang nhap", use_container_width=True, type="primary")
 
@@ -82,12 +77,12 @@ def render_login():
                 else:
                     st.session_state.login_attempts += 1
                     remaining = 5 - st.session_state.login_attempts
-                    st.error(f"Sai ten dang nhap hoac mat khau! Con lai {remaining} lan thu.")
+                    st.error(f"Sai thong tin dang nhap! Con lai {remaining} lan thu.")
 
-        with st.expander("Tai khoan demo danh cho kiem thu"):
+        with st.expander("Tai khoan mac dinh"):
             st.markdown(
-                "- **Quan ly (Full quyen):** `admin` / `admin123`\n"
-                "- **Thu ngan (Ban hang):** `staff` / `123456`"
+                "- **Quan ly (Admin):** `admin` / `admin123`\n"
+                "- **Thu ngan (Staff):** `staff` / `123456`"
             )
 
 
@@ -165,7 +160,7 @@ PROMO_CODES = {
 
 
 # ==========================================
-# 4. DIALOG TUY CHINH MON & THEM TOPPING
+# 4. HOP THOAI TUY CHINH MON & TOPPING
 # ==========================================
 @st.dialog("Tuy chinh do uong")
 def customize_drink_modal(drink: dict):
@@ -180,9 +175,15 @@ def customize_drink_modal(drink: dict):
 
     c1, c2 = st.columns(2)
     with c1:
-        sugar = st.selectbox("Muc duong:", ["100% Duong", "70% Duong", "50% Duong", "30% Duong", "0% (Khong duong)"])
+        sugar = st.selectbox(
+            "Muc duong:",
+            ["100% Duong", "70% Duong", "50% Duong", "30% Duong", "0% Duong"],
+        )
     with c2:
-        ice = st.selectbox("Muc da:", ["100% Da", "70% Da", "50% Da", "30% Da", "Khong da / Da rieng"])
+        ice = st.selectbox(
+            "Muc da:",
+            ["100% Da", "70% Da", "50% Da", "30% Da", "Khong da / Da rieng"],
+        )
 
     st.markdown("**Chon them Topping:**")
     selected_toppings = []
@@ -193,7 +194,7 @@ def customize_drink_modal(drink: dict):
                 selected_toppings.append((t_name, t_price))
 
     qty = st.number_input("So luong ly:", min_value=1, max_value=50, value=1)
-    note = st.text_input("Ghi chu pha che:", placeholder="Vi du: It ngot, khong lay ong hut...")
+    note = st.text_input("Ghi chu pha che:", placeholder="Vi du: It ngot, khong ong hut...")
 
     topping_total = sum(p for _, p in selected_toppings)
     unit_price = drink["price"] + SIZE_PRICES[size] + topping_total
@@ -219,21 +220,21 @@ def customize_drink_modal(drink: dict):
 
 
 # ==========================================
-# 5. SIDEBAR THONG TIN CA & BAO MAT
+# 5. SIDEBAR QUAN LY CA & BAO MAT
 # ==========================================
 with st.sidebar:
     user = st.session_state.user_info
     st.markdown(f"### 👤 {user['name']}")
     role_label = "Quan ly (Admin)" if user["role"] == "admin" else "Thu ngan (Staff)"
     st.caption(f"Vai tro: **{role_label}**")
-    st.caption(f"Thoi gian mo ca: {datetime.now().strftime('%H:%M - %d/%m/%Y')}")
+    st.caption(f"Mo ca luc: {datetime.now().strftime('%H:%M - %d/%m/%Y')}")
 
     st.divider()
     if user["role"] == "admin":
-        page = st.radio("Dieu huong:", ["🧋 Quay Tinh Bill", "📊 Bao cao Doanh thu (Admin)"])
+        page = st.radio("Chuc nang:", ["🧋 Quay Tinh Bill", "📊 Bao cao Doanh thu (Admin)"])
     else:
         page = "🧋 Quay Tinh Bill"
-        st.info("Che do Thu ngan: Chi Quan ly moi xem duoc bao cao doanh thu tong.")
+        st.info("Che do Thu ngan: Chi Quan ly moi xem duoc bao cao doanh thu.")
 
     st.divider()
     if st.button("🔒 Khoa man hinh / Dang xuat", use_container_width=True):
@@ -254,141 +255,4 @@ if page == "🧋 Quay Tinh Bill":
     with menu_col:
         filter_col1, filter_col2 = st.columns([1.5, 1])
         with filter_col1:
-            search_kw = st.text_input("Tim mon nhanh:", placeholder="Nhap ten tra sua, tra trai cay...")
-        with filter_col2:
-            categories = ["Tat ca"] + sorted(list({m["category"] for m in MENU_ITEMS}))
-            selected_cat = st.selectbox("Danh muc:", categories)
-
-        filtered_menu = [
-            m
-            for m in MENU_ITEMS
-            if (selected_cat == "Tat ca" or m["category"] == selected_cat)
-            and (search_kw.lower() in m["name"].lower())
-        ]
-
-        grid_cols = st.columns(3)
-        for idx, item in enumerate(filtered_menu):
-            with grid_cols[idx % 3]:
-                with st.container(border=True):
-                    st.image(item["image"], use_container_width=True)
-                    st.markdown(f"**{item['name']}**")
-                    st.caption(f"{item['category']} | **{format_vnd(item['price'])}**")
-                    if st.button("➕ Chon mon", key=f"btn_{item['id']}", use_container_width=True):
-                        customize_drink_modal(item)
-
-    # --- COT PHAI: HOA DON & TIEN ICH THANH TOAN ---
-    with bill_col:
-        with st.container(border=True):
-            st.subheader("🧾 Chi tiet Hoa don")
-
-            order_type = st.segmented_control(
-                "Hinh thuc phuc vu:",
-                ["Tai quan", "Mang ve", "App Giao hang"],
-                default="Tai quan",
-            )
-            table_or_customer = ""
-            if order_type == "Tai quan":
-                table_or_customer = st.text_input("So ban / The rung:", value="Ban 01")
-            elif order_type == "App Giao hang":
-                table_or_customer = st.text_input("Ma don ShopeeFood / Grab:", placeholder="VD: #GF-8821")
-            else:
-                table_or_customer = st.text_input("Ten khach mang ve:", placeholder="Khach le")
-
-            st.divider()
-
-            if not st.session_state.cart:
-                st.info("Chua co mon nao trong bill. Hay chon mon ben trai!")
-            else:
-                for i, item in enumerate(st.session_state.cart):
-                    c_info, c_del = st.columns([4, 1])
-                    with c_info:
-                        top_str = ", ".join(item["toppings"]) if item["toppings"] else "Khong topping"
-                        st.markdown(
-                            f"**{item['qty']}x {item['name']}** ({item['size']}) - **{format_vnd(item['total_price'])}**"
-                        )
-                        st.caption(f"{item['sugar']}, {item['ice']} | Topping: {top_str}")
-                        if item["note"]:
-                            st.caption(f"Ghi chu: _{item['note']}_")
-                    with c_del:
-                        if st.button("🗑️", key=f"del_{i}", help="Xoa mon nay"):
-                            st.session_state.cart.pop(i)
-                            st.rerun()
-
-                if st.button("Xoa toan bo gio hang", type="secondary"):
-                    st.session_state.cart = []
-                    st.rerun()
-
-                st.divider()
-
-                # Tinh tien & Giam gia
-                subtotal = sum(x["total_price"] for x in st.session_state.cart)
-                promo_input = st.text_input("Ma khuyen mai (TRASUA10 / KHACHQUEN):").strip().upper()
-
-                discount = 0
-                if promo_input in PROMO_CODES:
-                    promo = PROMO_CODES[promo_input]
-                    if promo["type"] == "percent":
-                        discount = int(subtotal * promo["value"] / 100)
-                    else:
-                        discount = promo["value"]
-                    st.success(f"Ap dung ma **{promo_input}**: {promo['desc']}")
-                elif promo_input:
-                    st.warning("Ma khuyen mai khong hop le.")
-
-                # Phan quyen: Chi Quan ly moi duoc giam gia thu cong
-                if st.session_state.user_info["role"] == "admin":
-                    manual_disc = st.number_input(
-                        "Giam gia dac biet (Chi Admin):",
-                        min_value=0,
-                        max_value=subtotal,
-                        step=5000,
-                        value=0,
-                    )
-                    discount += manual_disc
-
-                final_total = max(0, subtotal - discount)
-
-                st.markdown(f"**Tam tinh:** {format_vnd(subtotal)}")
-                st.markdown(f"**Giam gia:** -{format_vnd(discount)}")
-                st.markdown(f"### Tong thanh toan: :green[{format_vnd(final_total)}]")
-
-                # Tien ich thanh toan (Tien mat / Chuyen khoan VietQR)
-                pay_method = st.radio(
-                    "Phuong thuc thanh toan:",
-                    ["Tien mat", "Chuyen khoan VietQR", "Vi MoMo / The"],
-                    horizontal=True,
-                )
-
-                cash_given = final_total
-                change_due = 0
-
-                if pay_method == "Tien mat":
-                    cash_given = st.number_input(
-                        "Tien khach dua (VND):",
-                        min_value=0,
-                        value=final_total,
-                        step=10000,
-                    )
-                    change_due = cash_given - final_total
-                    if change_due >= 0:
-                        st.info(f"💰 **Tien thoi lai khach:** {format_vnd(change_due)}")
-                    else:
-                        st.error(f"Khach dua thieu {format_vnd(abs(change_due))}")
-
-                elif pay_method == "Chuyen khoan VietQR":
-                    # Tao ma QR dong theo dung so tien bill (Vi du ngan hang MB Bank)
-                    qr_url = (
-                        f"https://img.vietqr.io/image/MB-0901234567-compact2.png"
-                        f"?amount={final_total}&addInfo=Thanh%20toan%20Tra%20Sua"
-                    )
-                    st.image(qr_url, caption="Quet ma VietQR de thanh toan dung so tien", width=230)
-
-                # Tao noi dung hoa don de in / tai ve
-                order_id = f"HD{datetime.now().strftime('%H%M%S')}"
-                receipt_lines = [
-                    "========================================",
-                    "           QUAN TRA SUA GEMINI          ",
-                    "   Dia chi: Quan Binh Thanh, TP.HCM     ",
-                    "========================================",
-                    f"Ma HD: {order_id}",
-                    f"Thoi gian: {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}",
+            search_kw = st.text_input("
